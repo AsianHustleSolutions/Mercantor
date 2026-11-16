@@ -361,8 +361,8 @@ export async function applyClickUpStatusSync(input: {
   projectId: string;
   to: ProjectStage;
 }): Promise<ClickUpSyncOutcome> {
-  const project = await db.project.findUnique({
-    where: { id: input.projectId },
+  const project = await db.project.findFirst({
+    where: { id: input.projectId, deletedAt: null },
     select: {
       code: true,
       stage: true,
@@ -370,7 +370,7 @@ export async function applyClickUpStatusSync(input: {
       merchant: { select: { name: true } },
     },
   });
-  if (!project) return { applied: false, reason: 'Project not found.' };
+  if (!project) return { applied: false, reason: 'Project not found, or it has been deleted.' };
   if (project.stage === input.to) {
     return { applied: false, reason: `Already at ${STAGES[input.to].label}.` };
   }

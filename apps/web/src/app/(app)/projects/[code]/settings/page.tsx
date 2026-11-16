@@ -8,6 +8,7 @@ import { requirePrincipalOrRedirect } from '@/server/session';
 import { IntegrationsPanel } from './integration-forms';
 import {
   AssignmentForm,
+  DeleteProjectCard,
   MerchantAccessForm,
   MerchantDetailsForm,
   ProjectDetailsForm,
@@ -207,6 +208,10 @@ export default async function ProjectSettingsPage({
         slackChannels={slackChannels}
         slackChannelsError={slackChannelsError}
       />
+
+      {can(principal, 'project:delete') && (
+        <DeleteProjectCard code={project.code} merchantName={project.merchant.name} />
+      )}
     </div>
   );
 }

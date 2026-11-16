@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
   checkTransition,
+  clock,
   ConflictError,
   IllegalTransitionError,
   PreconditionFailedError,
@@ -35,6 +36,7 @@ import {
   revalidateProject,
 } from './mutations';
 import { assertEmailFree, assertMerchantOnlyIn } from '@/features/people/merchant-account';
+import { matchesDeleteConfirmation } from './delete-confirmation';
 import { updateMerchantInput } from './merchant-schema';
 
 /**
@@ -786,5 +788,76 @@ export const removeMerchantMemberAction = defineAction({
 
     revalidateProject(input.code);
     return actionOk(undefined, `${member.name} no longer has access to this project.`);
+  },
+});
+
+/**
+ * Soft delete. The row stays - its code is never reused, and the audit trail
+ * still points at something real - but `deletedAt` takes it out of every read
+ * that goes through `projectScopeWhere`, which is all of them: the portfolio,
+ * dashboard, invoices, issues, blockers, approvals, Site QA, findings, the
+ * merchant portal and every count. Its pending outbound messages are skipped
+ * and its Slack/ClickUp links switched off, so nothing keeps talking about a
+ * project nobody can open any more.
+ *
+ * The person types the project's code to confirm, checked here as well as in
+ * the dialog: deleting the wrong project is the mistake this exists to stop.
+ */
+export const deleteProjectAction = defineAction({
+  name: 'project.delete',
+  permission: 'project:delete',
+  input: z.object({
+    code: z.string().min(1),
+    confirmation: z.string().max(100),
+    // Plain schema on purpose: a 'use server' file may only define async
+    // functions, so an empty reason is turned into null in the handler.
+    reason: z.string().trim().max(2000).optional(),
+  }),
+  async handler(input, ctx) {
+    const project = await resolveProject(ctx.principal, input.code);
+    if (!matchesDeleteConfirmation(input.confirmation, project.code)) {
+      throw new ValidationError('Type the project code to confirm.', {
+        confirmation: [`Type ${project.code} exactly to delete this project.`],
+      });
+    }
+
+    const now = clock.now();
+    await transaction(async (tx) => {
+      // Conditional on still being live, so two people deleting at once
+      // cannot both succeed and write two audit rows.
+      const deleted = await tx.project.updateMany({
+        where: { id: project.id, deletedAt: null },
+        data: { deletedAt: now },
+      });
+      if (deleted.count === 0) throw new ConflictError('That project has already been deleted.');
+
+      const skipped = await tx.outboxMessage.updateMany({
+        where: { projectId: project.id, status: 'PENDING' },
+        data: { status: 'SKIPPED', lastError: 'Project deleted.' },
+      });
+      await tx.integrationLink.updateMany({
+        where: { projectId: project.id, isActive: true },
+        data: { isActive: false },
+      });
+
+      await audit(tx, {
+        principal: ctx.principal,
+        projectId: project.id,
+        action: 'project.delete',
+        entityType: 'Project',
+        entityId: project.id,
+        before: { code: project.code, merchant: project.merchantName, stage: project.stage },
+        after: { deletedAt: now.toISOString(), skippedMessages: skipped.count },
+        reason: input.reason || null,
+        ip: ctx.ip,
+      });
+    });
+
+    // Every list, count and dashboard tile may have shown it.
+    revalidatePath('/', 'layout');
+    return actionOk(
+      { code: project.code },
+      `${project.code} (${project.merchantName}) was deleted.`,
+    );
   },
 });

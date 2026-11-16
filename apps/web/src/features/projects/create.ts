@@ -234,7 +234,11 @@ export const searchMerchantsAction = defineAction({
         deletedAt: null,
         name: input.q ? { contains: input.q, mode: 'insensitive' } : undefined,
         ...(ctx.principal.organizationId
-          ? { projects: { some: { organizationId: ctx.principal.organizationId } } }
+          ? {
+              projects: {
+                some: { organizationId: ctx.principal.organizationId, deletedAt: null },
+              },
+            }
           : {}),
       },
       select: { id: true, name: true, website: true, shoplineStoreId: true },

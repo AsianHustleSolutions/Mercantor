@@ -231,6 +231,7 @@ async function invoiceSweep(): Promise<void> {
     where: {
       dueDate: { lt: now },
       status: { in: ['INVOICE_SENT', 'PARTIALLY_PAID'] },
+      project: { deletedAt: null },
     },
     select: {
       id: true,

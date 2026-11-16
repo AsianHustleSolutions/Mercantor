@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Pencil, Save, UserMinus, UserPlus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Pencil, Save, Trash2, UserMinus, UserPlus } from 'lucide-react';
 import {
   MIGRATION_TYPE_LABEL,
   MIGRATION_TYPES,
@@ -27,12 +28,14 @@ import {
 import { useAction } from '@/components/use-action';
 import {
   assignPeopleAction,
+  deleteProjectAction,
   inviteMerchantAction,
   removeMerchantMemberAction,
   updateMerchantAction,
   updateMerchantMemberAction,
   updateProjectAction,
 } from '@/features/projects/actions';
+import { matchesDeleteConfirmation } from '@/features/projects/delete-confirmation';
 
 interface Person {
   id: string;
@@ -704,5 +707,113 @@ function MerchantMemberRow({ code, member }: { code: string; member: MerchantMem
         )}
       </Dialog>
     </li>
+  );
+}
+
+/**
+ * The danger zone. Deleting asks for the project code to be typed, says
+ * plainly what disappears, and lands the person back on the project list -
+ * this page stops existing the moment it succeeds.
+ */
+export function DeleteProjectCard({ code, merchantName }: { code: string; merchantName: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [reason, setReason] = useState('');
+  const action = useAction(deleteProjectAction, {
+    // This page is gone once the project is; a refresh here would 404.
+    refresh: false,
+    onSuccess: () => {
+      setOpen(false);
+      router.replace('/projects');
+    },
+  });
+  const confirmed = matchesDeleteConfirmation(typed, code);
+
+  return (
+    <Card className="border-danger/40 lg:col-span-2">
+      <CardHeader
+        title="Delete project"
+        description="Removes this project from the portfolio, dashboard, invoices, issues, blockers, approvals, Site QA and the merchant portal. Nothing is sent to anyone."
+        actions={
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={() => {
+              setTyped('');
+              setReason('');
+              action.reset();
+              setOpen(true);
+            }}
+          >
+            <Trash2 className="size-3.5" />
+            Delete project
+          </Button>
+        }
+      />
+
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={`Delete ${code}?`}
+        description={`${merchantName} will disappear from every list, count and report, its merchants lose portal access, and its Slack and ClickUp links stop syncing. The record is kept and the deletion is written to the audit log.`}
+        size="sm"
+        busy={action.pending}
+        footer={
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              loading={action.pending}
+              disabled={!confirmed}
+              onClick={() =>
+                action.run({ code, confirmation: typed, reason: reason.trim() || undefined })
+              }
+            >
+              <Trash2 className="size-3.5" />
+              Delete project
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          {action.error && Object.keys(action.fieldErrors).length === 0 && (
+            <Alert tone="danger" dense>
+              {action.error}
+            </Alert>
+          )}
+          <Field
+            label={
+              <>
+                Type <span className="text-ink font-mono font-semibold">{code}</span> to confirm
+              </>
+            }
+            htmlFor="delete-project-confirmation"
+            error={action.fieldErrors.confirmation ?? null}
+          >
+            <Input
+              id="delete-project-confirmation"
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+              placeholder={code}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </Field>
+          <Field label="Reason (optional)" htmlFor="delete-project-reason">
+            <Textarea
+              id="delete-project-reason"
+              rows={2}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="For example: created by mistake, or the merchant cancelled."
+            />
+          </Field>
+        </div>
+      </Dialog>
+    </Card>
   );
 }

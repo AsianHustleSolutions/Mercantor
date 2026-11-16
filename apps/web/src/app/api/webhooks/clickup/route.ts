@@ -61,7 +61,12 @@ export async function POST(request: Request) {
   }
 
   const link = await db.integrationLink.findFirst({
-    where: { provider: 'CLICKUP', externalId: payload.task_id, isActive: true },
+    where: {
+      provider: 'CLICKUP',
+      externalId: payload.task_id,
+      isActive: true,
+      project: { deletedAt: null },
+    },
     select: { id: true, projectId: true, project: { select: { clickUpTrackedStages: true } } },
   });
   if (!link) {

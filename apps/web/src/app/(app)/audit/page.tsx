@@ -90,9 +90,18 @@ export default async function AuditPage() {
                       <Mono>{entry.action}</Mono>
                     </TD>
                     <TD className="text-ink-soft text-[12.5px]">
-                      {entry.project
-                        ? `${entry.project.merchant.name} (${entry.project.code})`
-                        : '-'}
+                      {entry.project ? (
+                        <>
+                          {`${entry.project.merchant.name} (${entry.project.code})`}
+                          {entry.project.deletedAt && (
+                            <Badge tone="danger" size="sm" variant="outline" className="ml-1.5">
+                              deleted
+                            </Badge>
+                          )}
+                        </>
+                      ) : (
+                        '-'
+                      )}
                     </TD>
                     <TD className="text-muted text-[12px]">{entry.entityType}</TD>
                     <TD className="text-muted text-[12px]">{entry.reason ?? '-'}</TD>

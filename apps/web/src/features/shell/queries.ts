@@ -15,9 +15,16 @@ export const getShellData = cache(async (principal: Principal) => {
     ['DESIGN', 'DEVELOPMENT', 'QA', 'MERCHANT_FINAL', 'SHOPLINE_DEPLOYMENT'] as const
   ).filter((type) => canDecideApproval(principal, type));
 
+  // A notification about a deleted project would only lead to a "not found"
+  // page; organization-wide ones have no project and always show.
+  const mine: Prisma.NotificationWhereInput = {
+    userId: principal.id,
+    OR: [{ projectId: null }, { project: { deletedAt: null } }],
+  };
+
   const [notifications, unread, blockers, approvals, handoffs] = await Promise.all([
     db.notification.findMany({
-      where: { userId: principal.id },
+      where: mine,
       select: {
         id: true,
         type: true,
@@ -30,7 +37,7 @@ export const getShellData = cache(async (principal: Principal) => {
       orderBy: { createdAt: 'desc' },
       take: 12,
     }),
-    db.notification.count({ where: { userId: principal.id, readAt: null } }),
+    db.notification.count({ where: { ...mine, readAt: null } }),
     can(principal, 'blocker:read')
       ? db.blocker.count({ where: { resolvedAt: null, project: scope } })
       : Promise.resolve(0),

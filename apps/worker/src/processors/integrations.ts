@@ -32,6 +32,7 @@ export async function processIntegration(job: IntegrationJob): Promise<void> {
           id: true,
           code: true,
           organizationId: true,
+          deletedAt: true,
           merchant: { select: { name: true } },
         },
       },
@@ -43,6 +44,15 @@ export async function processIntegration(job: IntegrationJob): Promise<void> {
     return;
   }
   if (message.status === 'DELIVERED' || message.status === 'SKIPPED') return;
+  // Deleting a project skips its pending messages; this catches one that was
+  // already queued in Redis, or retried, when the deletion happened.
+  if (message.project?.deletedAt) {
+    await db.outboxMessage.update({
+      where: { id: message.id },
+      data: { status: 'SKIPPED', lastError: 'Project deleted.' },
+    });
+    return;
+  }
 
   const payload = (message.payload ?? {}) as Record<string, unknown>;
   const projectUrl = message.project

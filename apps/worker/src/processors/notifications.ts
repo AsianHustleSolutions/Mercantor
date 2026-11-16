@@ -25,8 +25,9 @@ const TYPE_FOR_SUBJECT: Record<NotificationJob['subject']['kind'], NotificationT
 };
 
 export async function processNotification(job: NotificationJob): Promise<void> {
-  const project = await db.project.findUnique({
-    where: { id: job.subject.projectId },
+  // A deleted project tells nobody anything.
+  const project = await db.project.findFirst({
+    where: { id: job.subject.projectId, deletedAt: null },
     select: {
       id: true,
       code: true,
@@ -40,7 +41,10 @@ export async function processNotification(job: NotificationJob): Promise<void> {
   });
 
   if (!project) {
-    logger.warn({ projectId: job.subject.projectId }, 'notification subject no longer exists');
+    logger.warn(
+      { projectId: job.subject.projectId },
+      'notification subject no longer exists or was deleted',
+    );
     return;
   }
 

@@ -1092,3 +1092,25 @@ in a real browser against a second, genuinely separate organization created for 
 nothing from AHN Media's real eleven-person seeded roster; `/audit` showed none of AHN Media's real
 actor names. AHN Media's own now-live-connected credentials and data were read for comparison only,
 never written to or disconnected.
+
+**D-056 — Projects are soft deleted: one column, the filter every read already shares, and a typed
+confirmation.** Deleting sets `Project.deletedAt` (the column and its index were already in the
+schema; nothing set it). No migration, no cascade: `projectScopeWhere` already carried
+`deletedAt: null`, and every portfolio, dashboard, invoice, issue, blocker, approval, handoff, Site QA,
+finding, analytics and portal read goes through it, as does `resolveProject` - so a deleted project
+404s everywhere and no action can touch it. The reads that did *not* go through it were found by
+grepping every query and fixed one by one: the notification bell (`OR projectId null / project live`),
+the People page's workload counts, merchant search on "New project", the cross-organization merchant
+check, the ClickUp webhook and `applyClickUpStatusSync`, and in the worker the integrations processor
+(re-checks before delivering, marks the row `SKIPPED`), the notifications processor and the invoice
+sweep (health and SLA sweeps already filtered). The action itself (`project.delete`, `project:delete`,
+which only `AHN_ADMIN` holds) also skips the project's `PENDING` outbox rows and switches its
+integration links off, in the same transaction as the deletion. The audit log is the one deliberate
+exception: it keeps showing a deleted project's rows, marked "deleted", because it is the record of
+what happened to it - the deletion and its optional reason included. Codes are never reused: the next
+code comes from a count of all rows, deleted ones too. The person must type the project code (case and
+surrounding spaces forgiven), checked in the dialog and again on the server. There is no restore
+screen yet; restoring is `UPDATE "Project" SET "deletedAt" = NULL WHERE code = '…'` plus re-linking
+Slack/ClickUp from Settings. Proved by `features/projects/delete.integration.test.ts` (8 tests) and a
+worker test that a queued message for a deleted project is skipped, not sent, and walked through in a
+real browser.

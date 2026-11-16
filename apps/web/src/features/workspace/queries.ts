@@ -304,11 +304,12 @@ export async function listPeople(principal: Principal) {
       lastLoginAt: true,
       _count: {
         select: {
-          managedProjects: true,
-          developedProjects: true,
-          designedProjects: true,
-          accountManagedProject: true,
-          engineeredProjects: true,
+          // Deleted projects are not anyone's workload.
+          managedProjects: { where: { deletedAt: null } },
+          developedProjects: { where: { deletedAt: null } },
+          designedProjects: { where: { deletedAt: null } },
+          accountManagedProject: { where: { deletedAt: null } },
+          engineeredProjects: { where: { deletedAt: null } },
           // A merchant's projects are memberships, not assignments; only the
           // ones this reader can see are counted.
           projectMemberships: { where: { project: scope(principal) } },
@@ -335,8 +336,12 @@ export async function listAuditLog(principal: Principal, limit = 200) {
   const projectless: Prisma.AuditLogWhereInput = principal.organizationId
     ? { projectId: null, actor: { organizationId: principal.organizationId } }
     : { projectId: null };
+  // The one read that still reaches deleted projects: the audit log is the
+  // record of what happened to them, the deletion itself included. Same
+  // tenant boundary, just without the `deletedAt` filter.
+  const projectScope: Prisma.ProjectWhereInput = { ...scope(principal), deletedAt: undefined };
   return db.auditLog.findMany({
-    where: { OR: [{ project: scope(principal) }, projectless] },
+    where: { OR: [{ project: projectScope }, projectless] },
     select: {
       id: true,
       action: true,
@@ -346,7 +351,9 @@ export async function listAuditLog(principal: Principal, limit = 200) {
       occurredAt: true,
       ip: true,
       actor: { select: { id: true, name: true, role: true } },
-      project: { select: { code: true, merchant: { select: { name: true } } } },
+      project: {
+        select: { code: true, deletedAt: true, merchant: { select: { name: true } } },
+      },
     },
     orderBy: { occurredAt: 'desc' },
     take: limit,

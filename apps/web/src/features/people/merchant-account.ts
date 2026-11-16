@@ -60,7 +60,8 @@ export async function merchantInOrganization(
 /** Refuses when the account also reaches a project of another organization. */
 export async function assertMerchantOnlyIn(organizationId: string, userId: string): Promise<void> {
   const elsewhere = await db.projectMember.count({
-    where: { userId, project: { organizationId: { not: organizationId } } },
+    // A deleted project elsewhere no longer gives that organization a say.
+    where: { userId, project: { organizationId: { not: organizationId }, deletedAt: null } },
   });
   if (elsewhere > 0) {
     throw new ForbiddenError(
