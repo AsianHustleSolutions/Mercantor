@@ -269,7 +269,12 @@ function buildWhere(principal: Principal, filters: ProjectFilters): Prisma.Proje
   if (filters.blockerOwner) {
     and.push({ blockers: { some: { resolvedAt: null, ownerTeam: filters.blockerOwner } } });
   }
-  if (!filters.includeCompleted) and.push({ stage: { not: 'COMPLETED' } });
+  // Completed projects are hidden unless the person asks for them, either with
+  // the "Completed projects" toggle or by picking Completed in the Stage filter.
+  // Without the second case, `stage IN (COMPLETED)` and `stage NOT IN (COMPLETED)`
+  // were both applied and the list was always empty.
+  const showCompleted = filters.includeCompleted || filters.stage?.includes('COMPLETED');
+  if (!showCompleted) and.push({ stage: { not: 'COMPLETED' } });
 
   const now = clock.now();
   if (filters.launch === 'overdue') {
