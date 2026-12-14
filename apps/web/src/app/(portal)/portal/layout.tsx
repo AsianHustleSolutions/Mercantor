@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { isConfinedToOwnProjects, navigationFor } from '@relay/rbac';
+import { BackButton } from '@/components/shell/back-button';
 import { BackToTop } from '@/components/shell/back-to-top';
 import { NavLink } from '@/components/shell/nav-link';
 import { ThemeToggle } from '@/components/shell/theme-toggle';
@@ -94,6 +95,7 @@ export default async function PortalLayout({ children }: { children: React.React
         SHOPLINE account manager - both are listed on the overview.
       </footer>
 
+      <BackButton fallbackHref="/portal" />
       <BackToTop />
     </div>
   );

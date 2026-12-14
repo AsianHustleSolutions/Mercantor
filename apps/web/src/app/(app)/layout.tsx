@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { clock } from '@relay/core';
 import { isConfinedToOwnProjects, navigationFor } from '@relay/rbac';
+import { BackButton } from '@/components/shell/back-button';
 import { BackToTop } from '@/components/shell/back-to-top';
 import { MobileNav, Sidebar, Wordmark } from '@/components/shell/sidebar';
 import { NotificationBell } from '@/components/shell/notification-bell';
@@ -65,6 +66,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </footer>
       </div>
 
+      <BackButton fallbackHref="/dashboard" />
       <BackToTop />
     </div>
   );
