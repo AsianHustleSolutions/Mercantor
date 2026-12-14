@@ -4,9 +4,8 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 
 /**
- * A floating button in the top-left of the content area that goes back to the
- * previous page. It sits below the header and just right of the sidebar on
- * large screens, so it never covers the sidebar.
+ * A back button for the header bar, beside the search box. It goes back to the
+ * previous page.
  *
  * When the tab has no history (a page opened directly from a link), it goes to
  * `fallbackHref` instead, so the button always does something useful.
@@ -24,7 +23,7 @@ export function BackButton({ fallbackHref }: { fallbackHref: string }) {
       type="button"
       onClick={goBack}
       aria-label="Back to previous page"
-      className="border-line bg-surface-1 text-muted hover:text-ink hover:border-line-strong shadow-raised top-18 fixed left-4 z-40 grid size-10 place-items-center rounded-full border transition-colors lg:left-64"
+      className="border-line bg-surface-1 text-muted hover:text-ink hover:border-line-strong grid size-9 shrink-0 place-items-center rounded-full border transition-colors"
     >
       <ArrowLeft className="size-4" />
     </button>

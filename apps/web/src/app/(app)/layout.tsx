@@ -43,6 +43,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Wordmark />
           </div>
 
+          <BackButton fallbackHref="/dashboard" />
+
           <div className="mx-auto flex w-full max-w-2xl justify-center px-2">
             <SearchBox />
           </div>
@@ -66,7 +68,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </footer>
       </div>
 
-      <BackButton fallbackHref="/dashboard" />
       <BackToTop />
     </div>
   );

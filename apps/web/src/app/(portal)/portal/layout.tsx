@@ -56,6 +56,8 @@ export default async function PortalLayout({ children }: { children: React.React
             </span>
           </Link>
 
+          <BackButton fallbackHref="/portal" />
+
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle />
             <div className="bg-line w-px self-stretch" />
@@ -95,7 +97,6 @@ export default async function PortalLayout({ children }: { children: React.React
         SHOPLINE account manager - both are listed on the overview.
       </footer>
 
-      <BackButton fallbackHref="/portal" />
       <BackToTop />
     </div>
   );
