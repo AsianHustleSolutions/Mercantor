@@ -9,6 +9,7 @@ import { unmetHandoffRequirements } from '@/features/projects/mutations';
 import { getProject } from '@/features/projects/queries';
 import { requirePrincipalOrRedirect } from '@/server/session';
 import { ProjectActions } from './project-actions';
+import { ScrollToTop } from './scroll-to-top';
 import { ProjectTabs, type ProjectTab } from './project-tabs';
 import { ProjectHero } from './project-hero';
 import { StatusBand } from './status-band';
@@ -178,6 +179,7 @@ export default async function ProjectLayout({
 
   return (
     <div className="space-y-5">
+      <ScrollToTop key={code} />
       <Breadcrumbs
         items={[{ label: 'Projects', href: '/projects' }, { label: project.merchant.name }]}
       />
