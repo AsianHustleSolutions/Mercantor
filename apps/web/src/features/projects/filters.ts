@@ -51,7 +51,8 @@ export function parseFilters(params: SearchParams): ProjectFilters {
       launchRaw && (LAUNCHES as readonly string[]).includes(launchRaw)
         ? (launchRaw as (typeof LAUNCHES)[number])
         : undefined,
-    includeCompleted: params.completed === '1',
+    // Completed projects show by default; `hideCompleted=1` removes them.
+    includeCompleted: params.hideCompleted !== '1',
     sort:
       sortRaw && (SORTS as readonly string[]).includes(sortRaw)
         ? (sortRaw as (typeof SORTS)[number])

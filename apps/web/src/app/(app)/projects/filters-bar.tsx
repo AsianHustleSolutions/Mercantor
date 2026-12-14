@@ -244,19 +244,18 @@ export function FiltersBar({
           );
         })}
 
-        <span className="text-faint ml-2 text-[12px]">Include</span>
         <button
           type="button"
-          onClick={() => set('completed', params.get('completed') === '1' ? null : '1')}
-          aria-pressed={params.get('completed') === '1'}
+          onClick={() => set('hideCompleted', params.get('hideCompleted') === '1' ? null : '1')}
+          aria-pressed={params.get('hideCompleted') === '1'}
           className={cn(
-            'rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors',
-            params.get('completed') === '1'
+            'ml-2 rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors',
+            params.get('hideCompleted') === '1'
               ? 'border-accent bg-accent-soft text-accent-ink'
               : 'border-line bg-surface-1 text-muted hover:border-line-strong hover:text-ink',
           )}
         >
-          Completed projects
+          Hide completed
         </button>
 
         <span className="tabular text-muted ml-auto text-[12.5px]">
