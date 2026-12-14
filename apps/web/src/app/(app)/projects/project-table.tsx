@@ -86,10 +86,16 @@ export function ProjectTable({
               project.blocker?.ownerTeam ?? project.nextActionOwnerTeam[0] ?? 'OTHER';
 
             return (
-              <TR key={project.id} interactive>
+              <TR key={project.id} interactive className="relative">
                 <TD>
                   <div className="flex items-center gap-2.5">
-                    <ProjectLink code={project.code} name={project.merchant.name} />
+                    {/* The link's ::after covers the whole row, so clicking anywhere
+                        on it opens the project. Links inside the row sit above it. */}
+                    <ProjectLink
+                      code={project.code}
+                      name={project.merchant.name}
+                      className="after:absolute after:inset-0 after:content-['']"
+                    />
                   </div>
                   <p className="text-muted mt-0.5 truncate text-[11.5px]">
                     {project.merchant.platform ?? 'Platform unknown'}
@@ -125,7 +131,7 @@ export function ProjectTable({
                   {project.blocker ? (
                     <Link
                       href={`/projects/${project.code}#blockers`}
-                      className="group flex items-start gap-2"
+                      className="group relative z-10 flex items-start gap-2"
                     >
                       <OctagonAlert className="text-danger mt-0.5 size-3.5 shrink-0" />
                       <span className="min-w-0">

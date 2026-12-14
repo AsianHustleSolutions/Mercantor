@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { isConfinedToOwnProjects, navigationFor } from '@relay/rbac';
+import { BackToTop } from '@/components/shell/back-to-top';
 import { NavLink } from '@/components/shell/nav-link';
 import { ThemeToggle } from '@/components/shell/theme-toggle';
 import { UserMenu } from '@/components/shell/user-menu';
@@ -92,6 +93,8 @@ export default async function PortalLayout({ children }: { children: React.React
         You are seeing your own migration only. Questions go to your AHN project manager or your
         SHOPLINE account manager - both are listed on the overview.
       </footer>
+
+      <BackToTop />
     </div>
   );
 }

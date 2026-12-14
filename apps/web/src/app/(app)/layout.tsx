@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { clock } from '@relay/core';
 import { isConfinedToOwnProjects, navigationFor } from '@relay/rbac';
+import { BackToTop } from '@/components/shell/back-to-top';
 import { MobileNav, Sidebar, Wordmark } from '@/components/shell/sidebar';
 import { NotificationBell } from '@/components/shell/notification-bell';
 import { SearchBox } from '@/components/shell/search-box';
@@ -63,6 +64,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           Mercantor - one merchant, one project record, one source of truth. All times UTC.
         </footer>
       </div>
+
+      <BackToTop />
     </div>
   );
 }
